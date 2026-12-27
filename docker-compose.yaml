@@ -1,0 +1,56 @@
+services:
+  companion-service:
+    ports:
+      - "8080:8080"
+    build: ./backend
+    command: ["./companion-main"]
+    env_file:
+      - ./backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  extract-worker:
+    ports:
+      - "8081:8081"
+    build: ./backend
+    command: ["./extract-worker"]
+    env_file:
+      - ./backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  memory-worker:
+    ports:
+      - "8082:8082"
+    build: ./backend
+    command: ["./memory-worker"]
+    env_file:
+      - ./backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18
+    ports:
+    - "5432:5432"
+    volumes:
+    - postgres_companion_data:/var/lib/postgresql
+    env_file:
+    -  ./backend/.env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d companiondb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_companion_data:/data
+volumes:
+  postgres_companion_data:
+  redis_companion_data:
